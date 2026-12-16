@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu demo | Apex Media</title>
+<meta name="description" content="An example digital menu by Apex Media. Tap a dish to see every ingredient that goes into it.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0e0b">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<style>
+:root{--ink:#0d0e0b;--text:#ecebe3;--muted:#a3a593;--sage:#b9bc95;--olive:#6f7a4c;--ease:cubic-bezier(.2,.7,.2,1);--sans:"Helvetica Neue",Arial,sans-serif;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.bg i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55}
+.bg i:nth-child(1){width:70vw;height:50vh;left:-15vw;top:-5vh;background:#c9822f}
+.bg i:nth-child(2){width:60vw;height:50vh;right:-20vw;top:35vh;background:#5f7d3a}
+.bg i:nth-child(3){width:60vw;height:40vh;left:15vw;bottom:-15vh;background:#e0b347}
+.app{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 14px 14px}
+.glass{border:1px solid rgba(236,235,227,.2);background:rgba(20,22,17,.42);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:22px;margin-bottom:12px}
+.brand{font:500 22px/1 var(--serif)}
+.brand small{display:block;margin-top:5px;font:600 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--sage)}
+.lang{display:inline-flex;border:1px solid rgba(236,235,227,.3);border-radius:2px;overflow:hidden}
+.lang button{min-width:42px;min-height:40px;border:0;background:none;color:var(--text);font:600 12px var(--sans);letter-spacing:.08em;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--sage);color:var(--ink)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px;align-content:start;overflow-y:auto;flex:1;padding-bottom:8px}
+.dish{width:100%;display:grid;grid-template-columns:76px 1fr auto;gap:14px;align-items:center;padding:8px;border-radius:20px;color:var(--text);text-align:left;cursor:pointer;font:inherit;min-height:44px}
+.dish:hover{background:rgba(236,235,227,.1)}
+.dish b{display:block;font:500 19px/1.1 var(--serif)}
+.dish small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px;line-height:1.35}
+.plus{width:30px;height:30px;border-radius:50%;border:1px solid rgba(236,235,227,.3);display:flex;align-items:center;justify-content:center;color:var(--sage);font-size:18px}
+.pic{position:relative;display:block;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,var(--a,#8a5a2b),var(--b,#3a2010))}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dish .pic{width:76px;height:76px}
+.foot{margin-top:8px;text-align:center;font-size:11.5px;color:var(--muted)}
+.foot a{color:var(--sage)}
+button:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+/* Detail view: the dish photo grows out of the tile it was tapped on */
+.detail{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;pointer-events:none}
+.detail[hidden]{display:none}
+.sheet{pointer-events:auto;position:relative;width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;background:rgba(14,15,12,.9);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);clip-path:inset(var(--t,0) var(--r,0) var(--b,0) var(--l,0) round 14px);transition:clip-path .65s var(--ease)}
+.detail.open .sheet{clip-path:inset(0 0 0 0 round 0)}
+.stage{position:relative;flex:none;height:52%;overflow:hidden;background:#111}
+.slide{position:absolute;inset:0;opacity:0;transform:scale(1.06);transition:opacity .8s var(--ease),transform 2.6s ease-out}
+.slide.on{opacity:1;transform:scale(1);pointer-events:auto}
+.slide{pointer-events:none}
+.slide .pic{position:absolute;inset:0;border-radius:0}
+.cap{position:absolute;left:14px;bottom:14px;padding:8px 12px;border-radius:12px;font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.dots{position:absolute;right:14px;bottom:20px;display:flex;gap:5px}
+.dots i{width:18px;height:2px;background:rgba(236,235,227,.35)}
+.dots i.on{background:var(--sage)}
+.x{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.body{padding:18px 18px 22px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:1}
+.body h2{margin:0;font:500 30px/1.05 var(--serif)}
+.body p{margin:0;color:var(--muted)}
+.ing-h{margin-top:4px!important;font:600 10.5px/1 var(--sans)!important;letter-spacing:.18em;text-transform:uppercase;color:var(--sage)!important}
+.ings{list-style:none;margin:0;padding:0;display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.ings button{flex:none;width:88px;display:flex;flex-direction:column;gap:6px;align-items:center;padding:0;border:0;background:none;color:var(--text);font:12px/1.25 var(--sans);text-align:center;cursor:pointer}
+.ings .pic{width:88px;height:88px;border:2px solid transparent;transition:border-color .3s var(--ease)}
+.ings button[aria-current="true"] .pic{border-color:var(--sage)}
+.back{margin-top:auto;align-self:center;min-height:44px;padding:10px 22px;border:1px solid rgba(236,235,227,.3);border-radius:2px;background:rgba(236,235,227,.08);color:var(--text);font:500 14px var(--sans);cursor:pointer}
+.stage.square{height:auto;aspect-ratio:1/1;max-height:62%}
+.vbox{position:absolute;inset:0}
+.vbox video,.vbox img.vposter{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.marks{position:absolute;inset:0;pointer-events:none}
+.mark{position:absolute;right:3%;transform:translate(8px,-50%);opacity:0;pointer-events:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:7px 12px;border-radius:12px;color:var(--text);font:600 12px/1 var(--sans);letter-spacing:.04em;cursor:pointer;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.mark::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 3px rgba(185,188,149,.25)}
+.vbox.done .mark{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+.again{position:absolute;left:14px;top:max(14px,env(safe-area-inset-top));min-height:40px;padding:8px 14px;border-radius:20px;color:var(--text);font:600 12px/1 var(--sans);cursor:pointer;display:none}
+.stage.square .again{display:block}
+@media (prefers-reduced-motion:reduce){.sheet,.slide,.mark{transition:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<main class="app">
+  <header class="top glass">
+    <div class="brand">Casa Arepa<small data-t="sub">Example menu by Apex Media</small></div>
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></div>
+  </header>
+  <ul class="list" id="list"></ul>
+  <p class="foot"><span data-t="foot">Tap a dish to see what goes into it.</span> <a href="https://theapexmediacompany.com/" target="_top" data-t="by">Made by Apex Media</a></p>
+</main>
+<div class="detail" id="detail" hidden role="dialog" aria-modal="true">
+  <div class="sheet" id="sheet">
+    <div class="stage" id="stage"></div>
+    <button type="button" class="x glass" id="x" aria-label="Close">×</button>
+    <div class="body">
+      <h2 id="d-name"></h2>
+      <p id="d-desc"></p>
+      <p class="ing-h" data-t="ing">What goes into it</p>
+      <ul class="ings" id="ings"></ul>
+      <button type="button" class="back" id="back" data-t="back">Back to menu</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var IMG = 'img/';   // real photos go here: img/<key>.webp
+  // Colors stand in for each photo until it is added.
+  var C = {beef:['#6b3a22','#2e140a'],chorizo:['#8a3a24','#3a140a'],greensauce:['#a9c06a','#4e6a24'],pico:['#d94a36','#5b7a2c'],shrimp:['#f08a5d','#b2462a'],cabbage:['#7a2f6a','#3a1232'],pork:['#9a5b33','#4a2614'],plantain:['#e3a43d','#8a5517'],onion:['#b0507a','#5a2340'],cheese:['#efe6cf','#b9ab84'],steak:['#7a3b28','#33160d'],mozz:['#f3efe2','#c9c0a6'],pepper:['#c9442f','#5b7a2c'],beans:['#7a3a35','#3a1a18'],avocado:['#8fae4a','#3e5a1e'],chicken:['#e2c28f','#9a7848'],lime:['#b8d35a','#5d7a1e'],corn:['#f0c84a','#a07a14'],potato:['#e8c97a','#8f6f2e'],hotpepper:['#e0452b','#7a1a0e']};
+  var L = {
+    en: {again:'Play again', sub:'Example menu by Apex Media', foot:'Example dishes and images. Tap a dish to see what goes into it.', by:'Made by Apex Media', ing:'What goes into it', back:'Back to menu', close:'Close',
+         pork:'Pulled pork', plantain:'Sweet plantains', onion:'Pickled onions', cheese:'Cotija cheese', beef:'Slow-cooked beef', mozz:'Mozzarella', chorizo:'Grilled chorizo', greensauce:'Green herb sauce', pico:'Fresh pico', shrimp:'Grilled shrimp', cabbage:'Red cabbage', avocado:'Avocado'},
+    es: {again:'Ver otra vez', sub:'Menú de ejemplo por Apex Media', foot:'Platos e imágenes de ejemplo. Toca un plato para ver lo que lleva.', by:'Hecho por Apex Media', ing:'Lo que lleva', back:'Volver al menú', close:'Cerrar',
+         pork:'Cerdo desmechado', plantain:'Maduro', onion:'Cebolla encurtida', cheese:'Queso cotija', beef:'Carne cocinada lento', mozz:'Mozzarella', chorizo:'Chorizo a la parrilla', greensauce:'Salsa verde', pico:'Pico fresco', shrimp:'Camarón a la parrilla', cabbage:'Repollo morado', avocado:'Aguacate'}
+  };
+  var D = [
+    {k:'dorada', n:'La Dorada', c:['plantain','pork'], i:['pork','plantain','onion','cheese'], vid:true, marks:{pork:.18, plantain:.38, cheese:.52, onion:.68}, en:'Pulled pork with sweet plantains, pickled onions and cotija.', es:'Cerdo desmechado con maduro, cebolla encurtida y cotija.'},
+    {k:'lenta', n:'La Lenta', c:['beef','mozz'], i:['beef','plantain','mozz'], en:'Slow-cooked shredded beef with sweet plantains and melted mozzarella.', es:'Carne desmechada cocinada lento con maduro y mozzarella derretida.'},
+    {k:'brava', n:'La Brava', c:['chorizo','greensauce'], i:['chorizo','mozz','greensauce','pico'], en:'Grilled chorizo with melted mozzarella, green herb sauce and fresh pico.', es:'Chorizo a la parrilla con mozzarella derretida, salsa verde y pico fresco.'},
+    {k:'costena', n:'La Costeña', c:['shrimp','cabbage'], i:['shrimp','cabbage','avocado'], en:'Grilled shrimp with red cabbage, avocado and a pink house sauce.', es:'Camarón a la parrilla con repollo morado, aguacate y salsa rosada de la casa.'}
+  ];
+  var lang = (new URLSearchParams(location.search).get('lang') === 'es') ? 'es' : 'en';
+  var list = document.getElementById('list'), detail = document.getElementById('detail'), sheet = document.getElementById('sheet');
+  var stage = document.getElementById('stage'), ings = document.getElementById('ings');
+  var timer = 0, cur = 0, slides = [], last = null, open = null;
+
+  function pic(key, cols, alt) {
+    // Shows the photo if it exists; otherwise the color block stays.
+    return '<span class="pic" style="--a:' + cols[0] + ';--b:' + cols[1] + '"><img src="' + IMG + key + '.webp" alt="' + (alt || '') + '" loading="lazy" onerror="this.remove()"></span>';
+  }
+  function dishCols(d) { return [C[d.c[0]][0], C[d.c[1]][1]]; }
+  function render() {
+    list.innerHTML = D.map(function (d) {
+      return '<li><button type="button" class="dish glass" data-k="' + d.k + '">' + pic(d.k, dishCols(d), '') +
+        '<span><b>' + d.n + '</b><small>' + d[lang] + '</small></span><span class="plus" aria-hidden="true">+</span></button></li>';
+    }).join('');
+    [].forEach.call(document.querySelectorAll('[data-t]'), function (el) { el.textContent = L[lang][el.getAttribute('data-t')]; });
+    document.getElementById('x').setAttribute('aria-label', L[lang].close);
+    document.documentElement.lang = lang;
+    [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    if (open) fill(open);
+  }
+  function show(n) {
+    cur = n;
+    slides.forEach(function (s, j) { s.classList.toggle('on', j === n); });
+    [].forEach.call(stage.querySelectorAll('.dots i'), function (dot, j) { dot.classList.toggle('on', j === n); });
+    [].forEach.call(ings.querySelectorAll('button'), function (b, j) { if (j + 1 === n) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  }
+  function play() {
+    clearInterval(timer);
+    if (!motion) return;
+    timer = setInterval(function () { show((cur + 1) % slides.length); }, 2200);
+  }
+  function fill(d) {
+    document.getElementById('d-name').textContent = d.n;
+    document.getElementById('d-desc').textContent = d[lang];
+    detail.setAttribute('aria-label', d.n);
+    stage.classList.toggle('square', !!d.vid);
+    if (d.vid) { fillVideo(d); return; }
+    // First slide is the dish itself, then each ingredient in turn.
+    var items = [{key: d.k, cols: dishCols(d), cap: d.n}].concat(d.i.map(function (x) { return {key: x, cols: C[x], cap: L[lang][x]}; }));
+    stage.innerHTML = items.map(function (it, j) {
+      return '<div class="slide' + (j === 0 ? ' on' : '') + '">' + pic(it.key, it.cols, it.cap) + '<span class="cap glass">' + it.cap + '</span></div>';
+    }).join('') + '<div class="dots" aria-hidden="true">' + items.map(function (_, j) { return '<i' + (j === 0 ? ' class="on"' : '') + '></i>'; }).join('') + '</div>';
+    slides = [].slice.call(stage.querySelectorAll('.slide'));
+    ings.innerHTML = d.i.map(function (x, j) { return '<li><button type="button" data-n="' + (j + 1) + '">' + pic(x, C[x], '') + '<span>' + L[lang][x] + '</span></button></li>'; }).join('');
+    show(0); play();
+  }
+  // Video dish: the arepa opens into floating layers, then each layer gets a tappable label.
+  function fillVideo(d) {
+    var marks = d.i.map(function (x, j) {
+      return '<button type="button" class="mark glass" data-n="' + (j + 1) + '" style="top:' + (d.marks[x] * 100) + '%;transition-delay:' + (j * 0.12).toFixed(2) + 's">' + L[lang][x] + '</button>';
+    }).join('');
+    var ingSlides = d.i.map(function (x) { return '<div class="slide">' + pic(x, C[x], L[lang][x]) + '<span class="cap glass">' + L[lang][x] + '</span></div>'; }).join('');
+    stage.innerHTML = '<div class="slide on"><div class="vbox">' +
+      (motion ? '<video muted playsinline preload="auto" poster="' + IMG + d.k + '-start.webp" src="' + IMG + d.k + '.mp4"></video>'
+              : '<img class="vposter" src="' + IMG + d.k + '-end.webp" alt="' + d.n + '">') +
+      '<div class="marks">' + marks + '</div></div></div>' + ingSlides +
+      '<button type="button" class="again glass">' + L[lang].again + '</button>';
+    slides = [].slice.call(stage.querySelectorAll('.slide'));
+    ings.innerHTML = d.i.map(function (x, j) { return '<li><button type="button" data-n="' + (j + 1) + '">' + pic(x, C[x], '') + '<span>' + L[lang][x] + '</span></button></li>'; }).join('');
+    var vb = stage.querySelector('.vbox'), v = stage.querySelector('video');
+    if (v) {
+      v.addEventListener('ended', function () { vb.classList.add('done'); });
+      v.addEventListener('error', function () { vb.classList.add('done'); });
+      setTimeout(function () { var pr = v.play(); if (pr && pr.catch) pr.catch(function () { vb.classList.add('done'); }); }, 450);
+    } else { vb.classList.add('done'); }
+    show(0);
+  }
+  function replay() {
+    var v = stage.querySelector('video'), vb = stage.querySelector('.vbox');
+    show(0);
+    if (v && vb) { vb.classList.remove('done'); v.currentTime = 0; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { vb.classList.add('done'); }); }
+  }
+  stage.addEventListener('click', function (e) {
+    var m = e.target.closest('.mark'), a = e.target.closest('.again');
+    if (m) show(+m.getAttribute('data-n'));
+    else if (a) replay();
+  });
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('.dish'); if (!b) return;
+    var d = D.filter(function (x) { return x.k === b.getAttribute('data-k'); })[0];
+    open = d; last = b; fill(d);
+    detail.hidden = false;
+    var sr = sheet.getBoundingClientRect(), r = b.querySelector('.pic').getBoundingClientRect();
+    sheet.style.setProperty('--t', (r.top - sr.top) + 'px'); sheet.style.setProperty('--l', (r.left - sr.left) + 'px');
+    sheet.style.setProperty('--r', (sr.right - r.right) + 'px'); sheet.style.setProperty('--b', (sr.bottom - r.bottom) + 'px');
+    detail.classList.remove('open'); void sheet.offsetWidth; detail.classList.add('open');
+    document.getElementById('back').focus({preventScroll: true});
+  });
+  ings.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { show(+b.getAttribute('data-n')); if (!open || !open.vid) play(); } });
+  function close() {
+    clearInterval(timer); detail.classList.remove('open'); open = null;
+    var v = stage.querySelector('video'); if (v) v.pause();
+    setTimeout(function () { detail.hidden = true; }, motion ? 650 : 0);
+    if (last) last.focus({preventScroll: true});
+  }
+  document.getElementById('x').addEventListener('click', close);
+  document.getElementById('back').addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) close(); });
+  [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.addEventListener('click', function () { lang = b.getAttribute('data-lang'); render(); }); });
+  render();
+})();
+</script>
+</body>
+</html>
