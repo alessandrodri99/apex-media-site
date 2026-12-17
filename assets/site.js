@@ -231,15 +231,31 @@
     el.addEventListener('blur', function () { if (el.value) check(el); });
     el.addEventListener('input', function () { if (el.closest('.fl').classList.contains('invalid')) check(el); });
   });
+  var started = Date.now();
+  var thanks = document.getElementById('sf-thanks');
+  var sendBtn = form.querySelector('button[type="submit"]');
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!validStep(4)) return;
     var f = form.elements;
     var detail = form.querySelector('input[name="detail-' + service + '"]:checked');
-    var values = [cfg.services[service] || '', detail ? detail.value : '', f.business.value, f.btype.value, f.name.value, f.email.value, f.phone.value];
-    var body = cfg.rows.map(function (l, i) { return values[i].trim() ? l + ': ' + values[i].trim() : ''; }).filter(Boolean).join('\n');
-    window.location.href = 'mailto:' + cfg.to + '?subject=' + encodeURIComponent(cfg.subject) + '&body=' + encodeURIComponent(body);
-    note.textContent = cfg.done;
+    var payload = {
+      service: cfg.services[service] || '', detail: detail ? detail.value : '',
+      business: f.business.value, btype: f.btype.value, name: f.name.value, email: f.email.value, phone: f.phone.value,
+      website: f.website ? f.website.value : '', elapsed: Date.now() - started, lang: cfg.lang
+    };
+    var label = sendBtn.innerHTML;
+    sendBtn.disabled = true; sendBtn.textContent = cfg.sending; note.textContent = '';
+    fetch(cfg.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error('send'); }); })
+      .then(function () {
+        thanks.querySelector('h3').textContent = cfg.sent_h;
+        thanks.querySelector('p').textContent = cfg.sent_p;
+        form.hidden = true; thanks.hidden = false; thanks.focus();
+      })
+      .catch(function () {
+        sendBtn.disabled = false; sendBtn.innerHTML = label; note.textContent = cfg.failed;
+      });
   });
   show(1, false);
 
